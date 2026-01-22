@@ -1,0 +1,54 @@
+cmake_minimum_required(VERSION 4.2.1)
+project(IOInterface VERSION 1.0.0)
+set(CMAKE_CXX_STANDARD 23)
+set(LIB_DIR ${CMAKE_CURRENT_SOURCE_DIR}/libs)
+include(cmake/cpm.cmake)
+
+CPMAddPackage(
+    NAME JUCE
+    GITHUB_REPOSITORY juce-framework/JUCE
+    GIT_TAG 8.0.12
+    VERSION 8.0.12
+    SOURCE_DIR ${LIB_DIR}/JUCE
+)
+
+if (WSVC)
+    add_compile_options(/Wall /WX)
+else()
+    add_compile_options(-Wall -Wextra -Wpedantic -Werror)
+endif()
+
+juce_add_plugin(IOInterface
+    VERSION 1.0.0
+    COMPANY_NAME "MasterSound"
+    IS_SYNTH FALSE
+    NEEDS_MIDI_INPUT FALSE
+    NEEDS_MIDI_OUTPUT FALSE
+    IS_MIDI_EFFECT FALSE
+    EDITOR_WANTS_KEYBOARD_FOCUS FALSE
+    COPY_PLUGIN_AFTER_BUILD TRUE
+    PLUGIN_MANUFACTURER_CODE Manu
+    PLUGIN_CODE Ioif
+    FORMATS AU VST3 Standalone
+    PRODUCT_NAME "IOInterface")
+
+target_sources(IOInterface
+    PRIVATE
+        source/PluginProcessor.cpp
+        source/PluginProcessor.h
+        source/PluginEditor.cpp
+        source/PluginEditor.h)
+
+target_compile_definitions(IOInterface
+    PUBLIC
+        JUCE_WEB_BROWSER=0
+        JUCE_USE_CURL=0
+        JUCE_VST3_CAN_REPLACE_VST2=0)
+
+target_link_libraries(IOInterface
+    PRIVATE
+        juce::juce_audio_utils
+    PUBLIC
+        juce::juce_recommended_config_flags
+        juce::juce_recommended_lto_flags
+        juce::juce_recommended_warning_flags)
