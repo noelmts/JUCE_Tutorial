@@ -1,6 +1,6 @@
 #pragma once
 
-#include <juce_audio_processors/juce_audio_processors.h>
+#include <JuceHeader.h>
 #include "./PluginProcessor.h"
 
 class IOInterfaceAudioProcessorEditor : public juce::AudioProcessorEditor
@@ -13,7 +13,14 @@ public:
     void resized() override;
 
 private:
-    [[maybe_unused]] IOInterfaceAudioProcessor& audioProcessor;
+    IOInterfaceAudioProcessor& audioProcessor;
+
+    juce::Slider gainSlider;
+    juce::ToggleButton muteButton;
+
+    // Attachments keep slider/button in sync with APVTS
+    std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>   gainAttachment;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment>   muteAttachment;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(IOInterfaceAudioProcessorEditor)
 };

@@ -4,15 +4,19 @@
 IOInterfaceAudioProcessor::IOInterfaceAudioProcessor()
     : AudioProcessor(BusesProperties()
                          .withInput("Input", juce::AudioChannelSet::stereo(), true)
-                         .withOutput("Output", juce::AudioChannelSet::stereo(), true))
+                         .withOutput("Output", juce::AudioChannelSet::stereo(), true)), 
+        apvts(*this, nullptr, "PARAMS", createParameterLayout())
 {
+    // Get raw pointers to the parameters so we can read them quickly in processBlock
+    gainParam = apvts.getRawParameterValue("gain");
+    muteParam = apvts.getRawParameterValue("mute");
 }
 
-IOInterfaceAudioProcessor::~IOInterfaceAudioProcessor()
-{
-}
+//==============================================================================
 
-const juce::String IOInterfaceAudioProcessor::getName() const
+IOInterfaceAudioProcessor::~IOInterfaceAudioProcessor() {}
+
+/* const juce::String IOInterfaceAudioProcessor::getName() const
 {
     return JucePlugin_Name;
 }
@@ -61,16 +65,7 @@ const juce::String IOInterfaceAudioProcessor::getProgramName(int index)
 void IOInterfaceAudioProcessor::changeProgramName(int index, const juce::String& newName)
 {
     juce::ignoreUnused(index, newName);
-}
-
-void IOInterfaceAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
-{
-    juce::ignoreUnused(sampleRate, samplesPerBlock);
-}
-
-void IOInterfaceAudioProcessor::releaseResources()
-{
-}
+} 
 
 bool IOInterfaceAudioProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const
 {
@@ -82,30 +77,64 @@ bool IOInterfaceAudioProcessor::isBusesLayoutSupported(const BusesLayout& layout
         return false;
 
     return true;
+
+    bool IOInterfaceAudioProcessor::hasEditor() const {
+    return true;
+    }
+} */
+
+void IOInterfaceAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
+    
+    juce::ignoreUnused(sampleRate, samplesPerBlock);
 }
+void IOInterfaceAudioProcessor::releaseResources() {}
 
 void IOInterfaceAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages)
 {
-    juce::ignoreUnused(midiMessages);
 
     juce::ScopedNoDenormals noDenormals;
-    auto totalNumInputChannels = getTotalNumInputChannels();
+
+    auto totalNumInputChannels  = getTotalNumInputChannels();
     auto totalNumOutputChannels = getTotalNumOutputChannels();
+    auto numSamples = buffer.getNumSamples();
 
+    // Clear any extra output channels (very important for mono → stereo plugins, etc.)
     for (auto i = totalNumInputChannels; i < totalNumOutputChannels; ++i)
-        buffer.clear(i, 0, buffer.getNumSamples());
+        buffer.clear (i, 0, numSamples);
 
-    // This is a simple passthrough for now
-    for (int channel = 0; channel < totalNumInputChannels; ++channel)
+    // Get current parameter values (fast & sample-accurate)
+    const bool  isMuted = *muteParam > 0.5f;
+    const float gain    = *gainParam;
+
+    if (isMuted)
     {
-        auto* channelData = buffer.getWritePointer(channel);
-        juce::ignoreUnused(channelData);
+        buffer.clear();     // mute = output silence
+        return;
     }
-}
 
-bool IOInterfaceAudioProcessor::hasEditor() const
-{
-    return true;
+    // Apply gain to all input channels
+    if (gain != 1.0f)
+    {
+        for (int channel = 0; channel < totalNumInputChannels; ++channel)
+        {
+            auto* channelData = buffer.getWritePointer (channel);
+
+            // Simple gain multiplication (you can replace this with your real processing)
+            juce::FloatVectorOperations::multiply (channelData, gain, numSamples);
+
+            // ────────────────────────────────────────────────────────────────
+            // →→→ This is where you add YOUR processing code ←←←
+            // Examples:
+            //   - Filtering: myFilter.processSamples(channelData, numSamples);
+            //   - Waveshaping: for(int i = 0; i < numSamples; ++i) channelData[i] = std::tanh(channelData[i] * 5.0f);
+            //   - Delay, reverb, pitch shift, etc.
+            // ────────────────────────────────────────────────────────────────
+        }
+    }
+    // else: gain == 1.0 → passthrough (nothing to do)
+
+    // Optional: if you ever want to use MIDI, process midiMessages here
+    juce::ignoreUnused (midiMessages);
 }
 
 juce::AudioProcessorEditor* IOInterfaceAudioProcessor::createEditor()
@@ -115,12 +144,27 @@ juce::AudioProcessorEditor* IOInterfaceAudioProcessor::createEditor()
 
 void IOInterfaceAudioProcessor::getStateInformation(juce::MemoryBlock& destData)
 {
-    juce::ignoreUnused(destData);
+    auto state = apvts.copyState();
+    std::unique_ptr<juce::XmlElement> xml (state.createXml());
+    copyXmlToBinary (*xml, destData);
 }
 
 void IOInterfaceAudioProcessor::setStateInformation(const void* data, int sizeInBytes)
 {
-    juce::ignoreUnused(data, sizeInBytes);
+    std::unique_ptr<juce::XmlElement> xmlState (getXmlFromBinary (data, sizeInBytes));
+    if (xmlState != nullptr)
+        if (xmlState->hasTagName (apvts.state.getType()))
+            apvts.replaceState (juce::ValueTree::fromXml (*xmlState));
+}
+
+juce::AudioProcessorValueTreeState::ParameterLayout IOInterfaceAudioProcessor::createParameterLayout()
+{
+    juce::AudioProcessorValueTreeState::ParameterLayout layout;
+    
+    layout.add(std::make_unique<juce::AudioParameterFloat>("gain", "Gain", 0.0f, 2.0f, 1.0f));
+    layout.add(std::make_unique<juce::AudioParameterBool>("mute", "Mute", false));
+    
+    return layout;
 }
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()

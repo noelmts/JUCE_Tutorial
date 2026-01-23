@@ -32,6 +32,8 @@ juce_add_plugin(IOInterface
     FORMATS AU VST3 Standalone
     PRODUCT_NAME "IOInterface")
 
+juce_generate_juce_header(IOInterface)
+
 target_sources(IOInterface
     PRIVATE
         source/PluginProcessor.cpp
@@ -47,7 +49,19 @@ target_compile_definitions(IOInterface
 
 target_link_libraries(IOInterface
     PRIVATE
+        juce::juce_audio_basics
+        juce::juce_audio_devices
+        juce::juce_audio_formats
+        juce::juce_audio_plugin_client
+        juce::juce_audio_processors
         juce::juce_audio_utils
+        juce::juce_core
+        juce::juce_dsp
+        juce::juce_events
+        juce::juce_graphics
+        juce::juce_gui_basics
+        juce::juce_gui_extra
+        juce::juce_data_structures
     PUBLIC
         juce::juce_recommended_config_flags
         juce::juce_recommended_lto_flags
