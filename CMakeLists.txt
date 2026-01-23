@@ -12,8 +12,9 @@ CPMAddPackage(
     SOURCE_DIR ${LIB_DIR}/JUCE
 )
 
-if (WSVC)
-    add_compile_options(/Wall /WX)
+if (MSVC)
+    # Note: /W4 is often preferred over /Wall as /Wall can be extremely noisy
+    add_compile_options(/W4 /WX) 
 else()
     add_compile_options(-Wall -Wextra -Wpedantic -Werror)
 endif()
@@ -27,10 +28,11 @@ juce_add_plugin(IOInterface
     IS_MIDI_EFFECT FALSE
     EDITOR_WANTS_KEYBOARD_FOCUS FALSE
     COPY_PLUGIN_AFTER_BUILD TRUE
-    PLUGIN_MANUFACTURER_CODE Manu
-    PLUGIN_CODE Ioif
+    PLUGIN_MANUFACTURER_CODE MTSD
+    PLUGIN_CODE IOIF
     FORMATS AU VST3 Standalone
-    PRODUCT_NAME "IOInterface")
+    PRODUCT_NAME "IOInterface"
+    )
 
 juce_generate_juce_header(IOInterface)
 

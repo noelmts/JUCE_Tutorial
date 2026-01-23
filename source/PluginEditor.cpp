@@ -19,7 +19,7 @@ IOInterfaceAudioProcessorEditor::IOInterfaceAudioProcessorEditor(IOInterfaceAudi
     muteAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(
         audioProcessor.apvts, "mute", muteButton);
     
-    setSize(400, 300);
+    setSize(200, 200);
 }
 
 IOInterfaceAudioProcessorEditor::~IOInterfaceAudioProcessorEditor() {}
@@ -29,13 +29,13 @@ void IOInterfaceAudioProcessorEditor::paint(juce::Graphics& g)
     g.fillAll(getLookAndFeel().findColour(juce::ResizableWindow::backgroundColourId));
     g.setColour(juce::Colours::white);
     g.setFont(15.0f);
-    g.drawFittedText("IOInterface Plugin", getLocalBounds(), juce::Justification::centred, 1);
+    g.drawFittedText("IOInterface Plugin", getLocalBounds(), juce::Justification::centredBottom, 1);
 }
 
 void IOInterfaceAudioProcessorEditor::resized()
 {
     // Buttons or subcomponents
-    auto bounds = getLocalBounds().reduced (20);
+    auto bounds = getLocalBounds().reduced (30);
 
     gainSlider.setBounds (bounds.removeFromTop (180));
     muteButton.setBounds (bounds);
