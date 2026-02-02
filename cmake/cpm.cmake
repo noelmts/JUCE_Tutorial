@@ -1,6 +1,6 @@
 set(CPM_DOWNLOAD_VERSION "0.42.1")
 set(CPM_HASH_SUM "f3a6dcc6a04ce9e7f51a127307fa4f699fb2bade357a8eb4c5b45df76e1dc6a5")
-set(CPM_DOWNLOAD_LOCATION "${LIB_DIR}/cpm/CPM_${CPM_DOWNLOAD_VERSION}.cmake")
+set(CPM_DOWNLOAD_LOCATION "${CMAKE_BINARY_DIR}/cmake/cpm/CPM_${CPM_DOWNLOAD_VERSION}.cmake")
 
 
 # Expand relative path. This is important if the provided path contains a tilde (~)

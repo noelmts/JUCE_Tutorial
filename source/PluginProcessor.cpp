@@ -2,105 +2,51 @@
 #include "./PluginEditor.h"
 
 IOInterfaceAudioProcessor::IOInterfaceAudioProcessor()
-    : AudioProcessor(BusesProperties()
-                         .withInput("Input", juce::AudioChannelSet::stereo(), true)
-                         .withOutput("Output", juce::AudioChannelSet::stereo(), true)), 
-        apvts(*this, nullptr, "PARAMS", createParameterLayout())
 {
-    // Get raw pointers to the parameters so we can read them quickly in processBlock
-    gainParam = apvts.getRawParameterValue("gain");
-    muteParam = apvts.getRawParameterValue("mute");
 }
 
 //==============================================================================
 
 IOInterfaceAudioProcessor::~IOInterfaceAudioProcessor() {}
 
-void IOInterfaceAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
-    
-    juce::ignoreUnused(sampleRate, samplesPerBlock);
-}
-void IOInterfaceAudioProcessor::releaseResources() {}
-
-void IOInterfaceAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages)
+void IOInterfaceAudioProcessor::processAudioBlock(const float** inputChannelData, int numInputChannels,
+                                                  float** outputChannelData, int numOutputChannels, int numSamples)
 {
-
-    juce::ScopedNoDenormals noDenormals;
-
-    auto totalNumInputChannels  = getTotalNumInputChannels();
-    auto totalNumOutputChannels = getTotalNumOutputChannels();
-    auto numSamples = buffer.getNumSamples();
-
-    // Clear any extra output channels (very important for mono → stereo plugins, etc.)
-    for (auto i = totalNumInputChannels; i < totalNumOutputChannels; ++i)
-        buffer.clear (i, 0, numSamples);
-
-    // Get current parameter values (fast & sample-accurate)
-    const bool  isMuted = *muteParam > 0.5f;
-    const float gain    = *gainParam;
-
-    if (isMuted)
+    if (muted)
     {
-        buffer.clear();     // mute = output silence
+        // Clear all output channels
+        for (int i = 0; i < numOutputChannels; ++i)
+            juce::FloatVectorOperations::clear(outputChannelData[i], numSamples);
         return;
     }
 
-    // Apply gain to all input channels
-    if (gain != 1.0f)
+    // Simple audio routing: route active input channel to active output channel
+    if (numInputChannels > 0 && numOutputChannels > 0)
     {
-        for (int channel = 0; channel < totalNumInputChannels; ++channel)
+        const float* input = inputChannelData[juce::jmin(activeInputChannel, numInputChannels - 1)];
+        float* output = outputChannelData[juce::jmin(activeOutputChannel, numOutputChannels - 1)];
+
+        // Copy with gain
+        if (gain != 1.0f)
         {
-            auto* channelData = buffer.getWritePointer (channel);
+            juce::FloatVectorOperations::multiply(output, input, gain, numSamples);
+        }
+        else
+        {
+            juce::FloatVectorOperations::copy(output, input, numSamples);
+        }
 
-            // Simple gain multiplication (you can replace this with your real processing)
-            juce::FloatVectorOperations::multiply (channelData, gain, numSamples);
-
-            // ────────────────────────────────────────────────────────────────
-            // →→→ This is where you add YOUR processing code ←←←
-            // Examples:
-            //   - Filtering: myFilter.processSamples(channelData, numSamples);
-            //   - Waveshaping: for(int i = 0; i < numSamples; ++i) channelData[i] = std::tanh(channelData[i] * 5.0f);
-            //   - Delay, reverb, pitch shift, etc.
-            // ────────────────────────────────────────────────────────────────
+        // Clear other output channels
+        for (int i = 0; i < numOutputChannels; ++i)
+        {
+            if (i != activeOutputChannel)
+                juce::FloatVectorOperations::clear(outputChannelData[i], numSamples);
         }
     }
-    // else: gain == 1.0 → passthrough (nothing to do)
-
-    // Optional: if you ever want to use MIDI, process midiMessages here
-    juce::ignoreUnused (midiMessages);
-}
-
-juce::AudioProcessorEditor* IOInterfaceAudioProcessor::createEditor()
-{
-    return new IOInterfaceAudioProcessorEditor(*this);
-}
-
-void IOInterfaceAudioProcessor::getStateInformation(juce::MemoryBlock& destData)
-{
-    auto state = apvts.copyState();
-    std::unique_ptr<juce::XmlElement> xml (state.createXml());
-    copyXmlToBinary (*xml, destData);
-}
-
-void IOInterfaceAudioProcessor::setStateInformation(const void* data, int sizeInBytes)
-{
-    std::unique_ptr<juce::XmlElement> xmlState (getXmlFromBinary (data, sizeInBytes));
-    if (xmlState != nullptr)
-        if (xmlState->hasTagName (apvts.state.getType()))
-            apvts.replaceState (juce::ValueTree::fromXml (*xmlState));
-}
-
-juce::AudioProcessorValueTreeState::ParameterLayout IOInterfaceAudioProcessor::createParameterLayout()
-{
-    juce::AudioProcessorValueTreeState::ParameterLayout layout;
-    
-    layout.add(std::make_unique<juce::AudioParameterFloat>("gain", "Gain", 0.0f, 2.0f, 1.0f));
-    layout.add(std::make_unique<juce::AudioParameterBool>("mute", "Mute", false));
-    
-    return layout;
-}
-
-juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
-{
-    return new IOInterfaceAudioProcessor();
+    else
+    {
+        // No inputs, clear all outputs
+        for (int i = 0; i < numOutputChannels; ++i)
+            juce::FloatVectorOperations::clear(outputChannelData[i], numSamples);
+    }
 }

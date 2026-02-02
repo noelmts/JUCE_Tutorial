@@ -19,25 +19,22 @@ else()
     add_compile_options(-Wall -Wextra -Wpedantic -Werror)
 endif()
 
-juce_add_plugin(IOInterface
+# Updated to create a standalone application instead of a plugin
+set(PLUGIN_TARGET OFF)
+set(STANDALONE_TARGET ON)
+
+juce_add_gui_app(IOInterface
     VERSION 1.0.0
     COMPANY_NAME "MasterSound"
-    IS_SYNTH FALSE
-    NEEDS_MIDI_INPUT FALSE
-    NEEDS_MIDI_OUTPUT FALSE
-    IS_MIDI_EFFECT FALSE
-    EDITOR_WANTS_KEYBOARD_FOCUS FALSE
-    COPY_PLUGIN_AFTER_BUILD TRUE
-    PLUGIN_MANUFACTURER_CODE MTSD
-    PLUGIN_CODE IOIF
-    FORMATS AU VST3 Standalone
     PRODUCT_NAME "IOInterface"
-    )
+    DESCRIPTION "IOInterface Audio Application"
+)
 
 juce_generate_juce_header(IOInterface)
 
 target_sources(IOInterface
     PRIVATE
+        source/Main.cpp
         source/PluginProcessor.cpp
         source/PluginProcessor.h
         source/PluginEditor.cpp
@@ -68,3 +65,10 @@ target_link_libraries(IOInterface
         juce::juce_recommended_config_flags
         juce::juce_recommended_lto_flags
         juce::juce_recommended_warning_flags)
+
+# Optional: If you want to force the standalone to behave like a "custom" audio app
+# (especially if you get errors about START_JUCE_APPLICATION)
+target_compile_definitions(IOInterface PUBLIC
+    JUCE_APPLICATION_NAME="IOInterface"
+    # JUCE_USE_CUSTOM_PLUGIN_STANDALONE_APP=1   # Only if mixing plugin + standalone code
+)

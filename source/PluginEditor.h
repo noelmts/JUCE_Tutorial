@@ -3,12 +3,13 @@
 #include <JuceHeader.h>
 #include "./PluginProcessor.h"
 
-class IOInterfaceAudioProcessorEditor : public juce::AudioProcessorEditor
+class IOInterfaceAudioProcessorEditor : public juce::Component
 {
 public:
     IOInterfaceAudioProcessorEditor(IOInterfaceAudioProcessor&);
     ~IOInterfaceAudioProcessorEditor() override;
 
+//===================================================================
     void paint(juce::Graphics&) override;
     void resized() override;
 
@@ -17,10 +18,11 @@ private:
 
     juce::Slider gainSlider;
     juce::ToggleButton muteButton;
-
-    // Attachments keep slider/button in sync with APVTS
-    std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>   gainAttachment;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment>   muteAttachment;
+    juce::ComboBox inputChannelSelector;
+    juce::ComboBox outputChannelSelector;
+    juce::Label inputLabel;
+    juce::Label outputLabel;
+    juce::Label gainLabel;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(IOInterfaceAudioProcessorEditor)
 };
